@@ -25,3 +25,4 @@ L'exemple utilise le cabinet Adapt1 (adapt1solution.com). Les textes affichés v
 ## Fichiers
 
 - `index.html` : l'animation, en un seul fichier, sans dépendance à installer.
+- `donnees/` : les données publiques collectées (réponses brutes LinkedIn, Google Maps, Annuaire des Entreprises, et un récapitulatif des autres sources).

@@ -1,0 +1,24 @@
+{
+  "results": [
+    {
+      "place_id": "ChIJD7fiBh9u5kcRYJSMaMOCCwQ",
+      "name": "Paris",
+      "url": "https://www.google.com/maps/search/?api=1&query=Paris&query_place_id=ChIJD7fiBh9u5kcRYJSMaMOCCwQ",
+      "address": "Paris",
+      "city": "Paris",
+      "country_code": "FR",
+      "lat": 48.857547499999995,
+      "lng": 2.3513764999999998,
+      "website": "http://www.paris.fr/",
+      "image_url": "https://lh3.googleusercontent.com/grass-cs/AABkmLdRKr-44m0QvqNpGus1uHa0pbIS_8rB8qkTm8B3sdjRe4-VA2zXB4hSI1ZaOgrTvF8AoZ87cR3ZYnFEJmqvbKD1Q-VrWzx2P7sgF1akfgW_rd2QowyR3QfO80wyn2CM-C62aRWfrQ",
+      "platform": "google_maps_reviews"
+    }
+  ],
+  "count": 1,
+  "next_page_token": null,
+  "pagination": {
+    "page": 1,
+    "has_more": false,
+    "stop_reason": "end_of_list"
+  }
+}
