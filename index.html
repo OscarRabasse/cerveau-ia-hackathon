@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cerveau — premier scan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,300..900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+html{color-scheme:light}
+body{margin:0}
+/* Layout : 1) une URL seule ; 2) quatre fenêtres de scan en 2×2 qui envoient leurs trouvailles vers les dossiers ; 3) une synthèse épurée. */
+:root{
+  --bg:#F3F4F6; --panel:#FFFFFF; --ink:#15161B; --muted:#6A6D77; --line:#E2E4E9; --soft:#ECEDF1; --skel:#E6E8EC;
+  --accent:#FF4335; --accent-soft:#FFE9E6;
+  --ok:#14804A; --ok-soft:#E3F4EA; --warn:#A75A00; --warn-soft:#FFF1D9;
+  --li:#0A66C2; --li-soft:#E6F0FA; --web:#6A3FD1; --web-soft:#EFE9FC;
+  --display:"Mona Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101115; --panel:#181A20; --ink:#EEEFF3; --muted:#9A9DA8; --line:#2A2D36; --soft:#22252D; --skel:#272A33;
+  --accent:#FF5A4D; --accent-soft:#3A1916; --ok:#4CC789; --ok-soft:#13291E; --warn:#F2B04C; --warn-soft:#33260F;
+  --li:#5BA4F0; --li-soft:#13243A; --web:#A88BF2; --web-soft:#241B3B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101115; --panel:#181A20; --ink:#EEEFF3; --muted:#9A9DA8; --line:#2A2D36; --soft:#22252D; --skel:#272A33;
+  --accent:#FF5A4D; --accent-soft:#3A1916; --ok:#4CC789; --ok-soft:#13291E; --warn:#F2B04C; --warn-soft:#33260F;
+  --li:#5BA4F0; --li-soft:#13243A; --web:#A88BF2; --web-soft:#241B3B; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--display);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-stretch:125%;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.swap{animation:swap .45s ease both}
+@keyframes swap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-stretch:125%;font-weight:750;font-size:17px}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand i::after{content:"";width:10px;height:10px;border-radius:50%;border:2.5px solid #fff}
+.ctrls{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650;padding:12px 22px;font-size:15px}
+.btn.primary.press{transform:scale(.96)}
+
+/* 1. Écran d'accueil */
+.intro{min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.intro h1{font-size:clamp(26px,4.5vw,40px);font-weight:750}
+.intro p{margin:0;color:var(--muted)}
+.field{display:flex;gap:8px;width:min(620px,100%);background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:8px 8px 8px 18px;align-items:center}
+.field .addr{flex:1;min-width:0;text-align:left;font-family:var(--mono);font-size:15px;white-space:nowrap;overflow:hidden}
+.caret{display:inline-block;width:2px;height:17px;background:var(--accent);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* 2. Scan */
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.bar .addr{font-family:var(--mono);font-size:13.5px;flex:1 1 220px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.4s infinite}
+.done .dot{background:var(--ok);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.cnt{font-size:13px;color:var(--muted);white-space:nowrap}
+.cnt b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+.pick{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:24px 0}
+.pick .k{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.pick .v{font-size:clamp(22px,4vw,32px);font-weight:700;font-stretch:115%}
+.pick .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:680px}
+.pick .chips span{font-size:12px;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:3px 10px;animation:swap .4s ease both}
+.pick .chips span.off{opacity:.4;text-decoration:line-through;background:none}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-width:0;overflow:hidden;transition:border-color .4s}
+.win.fin{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.wh{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);min-width:0}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.tag.li{background:var(--li-soft);color:var(--li)}
+.tag.web{background:var(--web-soft);color:var(--web)}
+.tag.reg{background:var(--ok-soft);color:var(--ok)}
+.wh .tool{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.wh .path{font-family:var(--mono);font-size:11.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.wh .prog{font-family:var(--mono);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.win.fin .prog::before{content:"✓ ";color:var(--ok)}
+.wb{position:relative;height:232px;overflow:hidden;padding:12px 14px}
+.doc{display:flex;flex-direction:column;gap:7px;animation:docin .35s ease both}
+@keyframes docin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.doc .dt{font-size:13.5px;font-weight:700;font-stretch:110%}
+.doc .ln{font-size:12.5px;color:var(--muted);line-height:1.4;border-radius:4px;transition:color .3s,background .3s,box-shadow .3s}
+.doc .ln.hit{color:var(--ink);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-soft)}
+.doc .ln.hit.check{background:var(--warn-soft);box-shadow:0 0 0 3px var(--warn-soft)}
+.doc .sk{height:8px;border-radius:4px;background:var(--skel)}
+.scanline{position:absolute;left:0;right:0;top:0;height:46px;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 16%,transparent) 85%,var(--accent) 100%);}
+.scanline.go{animation:sweep var(--dur,2.2s) linear both}
+@keyframes sweep{0%{opacity:1;transform:translateY(-46px)}95%{opacity:1}100%{opacity:0;transform:translateY(232px)}}
+.wdone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;background:color-mix(in srgb,var(--panel) 88%,transparent);animation:swap .4s ease both}
+.wdone b{font-size:28px;font-stretch:115%}
+.wdone span{font-size:13px;color:var(--muted)}
+
+/* Recoupement */
+#stage{position:relative}
+.grid{transition:opacity .5s}
+.grid.dim{opacity:.3}
+.cross.overlay{position:absolute;inset:0;margin:auto;height:fit-content;width:min(580px,94%);box-shadow:0 20px 50px rgba(0,0,0,.18);z-index:3}
+.scanning #folderSec{position:sticky;bottom:0;padding-block:10px;background:var(--bg);z-index:5}
+.cross{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.cross h2{font-size:15px}
+.cross ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cross li{display:flex;gap:10px;align-items:center;font-size:14px;animation:swap .4s ease both}
+
+/* Dossiers */
+.folders{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:3px;text-align:left;color:var(--ink);transition:border-color .3s,box-shadow .3s,opacity .3s,transform .2s;opacity:.55;min-width:0}
+.tile.on{opacity:1}
+.tile.hit{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);transform:scale(1.04)}
+.tile b{font-size:12px;font-weight:650;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .n{font-family:var(--mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .n small{font-size:10.5px;color:var(--warn);margin-left:4px;font-family:var(--display)}
+.tile.todo .n{font-size:11.5px;font-family:var(--display);font-weight:500;color:var(--muted)}
+.end-mode .folders{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.end-mode .tile{padding:12px}
+.end-mode .tile b{font-size:13px}
+.end-mode .tile .n{font-size:20px}
+.end-mode .tile.todo .n{font-size:12px}
+
+.fly{position:fixed;left:0;top:0;z-index:50;pointer-events:none;font-size:12px;font-weight:600;background:var(--accent);color:#fff;border-radius:99px;padding:4px 11px;white-space:nowrap;max-width:min(240px,50vw);overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.fly.check{background:var(--warn)}
+
+/* 3. Fin */
+.end{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;padding:24px 0 8px}
+.end h1{font-size:clamp(26px,5vw,40px);font-weight:750}
+.kpis{display:flex;gap:10px;justify-content:center;width:100%}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 12px;flex:1 1 0;min-width:0;max-width:180px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:30px;font-stretch:110%;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.warn b{color:var(--warn)}
+.end p{margin:0;color:var(--muted);max-width:48ch}
+.toast{font-size:13px;color:var(--muted);min-height:1.2em}
+.end-wrap{max-width:880px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:20px}
+
+.drawer{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.drawer .dh{display:flex;justify-content:space-between;align-items:center}
+.drawer h2{font-size:16px}
+.drawer ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.drawer li{display:flex;gap:10px;align-items:baseline;font-size:14px}
+.conf{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.conf.sure{background:var(--ok-soft);color:var(--ok)}
+.conf.prob{background:var(--soft);color:var(--muted)}
+.conf.check{background:var(--warn-soft);color:var(--warn)}
+
+@media (max-width:820px){
+  .folders{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .wb{height:200px}
+  @keyframes sweep{0%{opacity:1;transform:translateY(-46px)}95%{opacity:1}100%{opacity:0;transform:translateY(200px)}}
+}
+@media (max-width:640px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .wb{height:170px}
+  .doc .sk:nth-of-type(n+3){display:none}
+  .folders,.end-mode .folders{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi{max-width:none}
+  .wh .tool{display:none}
+  .scanning .folders{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .scanning .tile{padding:6px 8px;gap:1px}
+  .scanning .tile b{font-size:10.5px}
+  .scanning .tile .n{font-size:14px}
+  .scanning .tile .n small{display:none}
+  .scanning .tile.todo .n{font-size:10px}
+  @keyframes sweep{0%{opacity:1;transform:translateY(-46px)}95%{opacity:1}100%{opacity:0;transform:translateY(170px)}}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app">
+  <div class="top">
+    <div class="brand"><i aria-hidden="true"></i>Cerveau</div>
+    <div class="ctrls">
+      <button class="btn" id="speed" type="button">Vitesse ×1</button>
+      <button class="btn" id="replay" type="button">Rejouer</button>
+    </div>
+  </div>
+
+  <section class="intro" id="intro">
+    <h1>Faisons connaissance.</h1>
+    <p>Collez l'adresse de votre site. Je m'occupe du reste.</p>
+    <div class="field"><span class="addr"><span id="typed"></span><span class="caret"></span></span><button class="btn primary" id="go" type="button">Analyser</button></div>
+  </section>
+
+  <section id="scanView" hidden>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="bar" id="bar"><span class="addr">https://www.adapt1solution.com</span><span class="cnt"><b id="c-src">0</b> pages lues · <b id="c-facts">0</b> informations</span><span class="state" aria-live="polite"><span class="dot"></span><span id="stateTxt">Je choisis mes sources…</span></span></div>
+      <div id="stage"></div>
+    </div>
+  </section>
+
+  <section id="endView" hidden></section>
+
+  <section id="folderSec" hidden><div class="folders" id="folders"></div></section>
+  <div id="drawerSlot"></div>
+</div>
+
+<script>
+const FOLDERS=[
+ {id:"identite",name:"Identité"},{id:"legal",name:"Légal et finances"},{id:"offres",name:"Offres"},{id:"equipe",name:"Équipe"},
+ {id:"clients",name:"Clients"},{id:"marche",name:"Concurrents"},{id:"opps",name:"Opportunités"},{id:"ton",name:"Ton et style"},
+ {id:"outils",name:"Outils et web"},{id:"process",name:"Façons de faire"},{id:"regles",name:"Confidentialité",todo:1},{id:"agents",name:"Agents",todo:1}
+];
+const KEEP=["Site officiel","LinkedIn","Annuaire des Entreprises","INSEE Sirene","Pappers","BODACC","Google Maps","Google Search","Google News","Partenaires Workday","Offres d'emploi","Glassdoor","Welcome to the Jungle","Crunchbase","DNS publics","Wayback Machine"];
+const SKIP=["Brevets INPI","Registre ICPE","Marketplaces e-commerce","App Store","Bilan carbone ADEME","Marchés publics","…et toutes les autres"];
+/* Une ligne = texte simple, nombre (barre grise de cette largeur en %), ou {t, h:{f,v,c}} = information extraite */
+const H=(t,f,v,c)=>({t,h:{f,v,c:c||"sure"}});
+const WINS=[
+ {id:"site",tag:"Site web",cls:"",tool:"Firecrawl",docs:[
+  {p:"/",dt:"L’expertise FP&A au service de votre performance financière",lines:[H("Adapt1Solution accompagne les Directions Financières dans la conception de leurs dispositifs de pilotage.","identite","Cabinet de conseil en pilotage financier"),82,H("Notre expertise, développée autour de plus de 100 projets de mise en œuvre…","identite","Plus de 100 projets réalisés"),64,"Nous sommes implantés en Europe du Sud, en Allemagne, au Maroc et en Amérique du Nord.",71]},
+  {p:"/workday-adaptive-planning",dt:"Workday Adaptive Planning",lines:[76,H("Adapt1Solution est l’intégrateur incontournable en France de Workday Adaptive Planning.","offres","Intégration Workday pour les grands groupes"),58,H("…les premiers clients tels que Mega, UCPA, Antalis ou encore Elitechgroup.","clients","Mega, UCPA, Antalis : encore clients ?","check"),88]},
+  {p:"/abacum",dt:"Adapt1 — Abacum",lines:[H("Un partenariat stratégique pour offrir aux PME et ETI un pilotage FP&A d’élite, boosté par l’IA.","offres","Intégration Abacum pour les PME et ETI"),70,62,"Collaborative Headcount Planning : un pont Finance–RH.",80]},
+  {p:"/adapt1-user-management",dt:"Reprenez le contrôle de vos utilisateurs",lines:[H("Adapt1 User Management simplifie la gestion des accès dans Workday Adaptive Planning.","offres","Un logiciel maison : User Management"),74,58,83]},
+  {p:"/notre-equipe",dt:"Qui sommes-nous ?",lines:[H("Arnaud COURBOT est le fondateur du cabinet Adapt1solution.","equipe","Arnaud Courbot, fondateur"),H("Hicham MOUDDEN accompagne les organisations sur les SIRH.","equipe","Hicham Moudden, expert RH"),H("Laurent ALLAIS a lancé Adaptive Planning en France.","equipe","Laurent Allais, associé"),H("Analyse de l’existant, création des modèles, mise en œuvre, support.","process","Analyse → modèle → déploiement → support")]},
+  {p:"/contact",dt:"Contact",lines:[H("Nous nous engageons à vous répondre dans les 24 heures.","process","Réponse aux demandes sous 24 h"),66,48]}
+ ]},
+ {id:"li",tag:"LinkedIn",cls:"li",tool:"Monid",docs:[
+  {p:"Fiche entreprise",dt:"ADAPT1 · IT Services and IT Consulting",lines:[H("9 515 abonnés · fondée en 2018 · siège à Paris","identite","9 515 abonnés sur LinkedIn"),H("34 employés sur LinkedIn","equipe","34 employés sur LinkedIn"),H("Spécialités : FP&A, Workday Financials, Decision Intelligence & Agentic AI","offres","Nouvelle spécialité : l'IA agentique"),72]},
+  {p:"Publication · 27 nov.",dt:"📊 Masse salariale 2027 : les 3 questions à se poser",lines:[H("1️⃣ Mon budget reflète-t-il les bonnes hypothèses ?","ton","Accroches en questions concrètes","prob"),"2️⃣ Suis-je capable d'expliquer un écart ?",60,"👍 5 · 2 partages"]},
+  {p:"Publication · 26 nov.",dt:"📍 Premier TOP DRH pour Adapt1",lines:[H("Avec les décideurs RH du Sud-Ouest, on a parlé des priorités 2027.","opps","DRH de Bordeaux à relancer","prob"),74,"Hicham Moudden a animé un atelier RH × Finance.","👍 23 · 1 commentaire"]},
+  {p:"Publication · 19 nov.",dt:"Webinaire | Budget 2027 : 9 ou 12 mois de salaire ?",lines:[68,H("C’est ce que nous montrerons le 3 décembre.","opps","Webinaire le 3 décembre"),57,"👍 10 · 3 partages"]},
+  {p:"Publication · 5 nov. · EN",dt:"📍 Live from Frankfurt – DACH CFO Network",lines:[H("Adapt1 is here alongside Abacum.","opps","Marché allemand en croissance"),77,63,"👍 39 · 5 partages"]},
+  {p:"Publication · 27 oct.",dt:"La Finance manque de temps pour décider",lines:[H("Le livre blanc Capital Décisionnel, écrit par Laurent Allais.","identite","Livre blanc : Capital Décisionnel"),70,"👍 16 · 1 commentaire"]}
+ ]},
+ {id:"reg",tag:"Registres",cls:"reg",tool:"API publiques",docs:[
+  {p:"Annuaire des Entreprises",dt:"ADAPT1SOLUTION · SIREN 841 912 330",lines:[H("SAS créée le 23 août 2018 · siège 75008 Paris","legal","SAS créée en 2018, siège à Paris 8e"),H("Activité : 62.02A, conseil en systèmes et logiciels informatiques","legal","Code NAF 62.02A"),H("Convention collective : Syntec (IDCC 1486)","legal","Convention collective Syntec"),H("Effectif : 10 à 19 salariés (2024)","legal","10 à 19 salariés déclarés")]},
+  {p:"Pappers",dt:"Comptes annuels",lines:[H("Chiffre d'affaires 2022 : 1 217 475 €","legal","1,22 M€ de chiffre d'affaires (2022)"),"Résultat net 2022 : 33 884 €",H("Comptes 2023 et 2024 déposés avec déclaration de confidentialité","legal","Comptes 2023-2024 confidentiels","prob"),60]},
+  {p:"BODACC",dt:"Annonces légales · 13 avis",lines:[H("Transfert du siège : Courbevoie (La Défense) → Paris","legal","Siège passé de La Défense à Paris"),H("Modification du capital : janvier et mai 2026","legal","Capital modifié deux fois en 2026","check"),55,70]},
+  {p:"Labels et obligations",dt:"Qualiopi, RGE, ESS, Egapro…",lines:[H("Aucun label public · Egapro non concerné (moins de 50 salariés)","legal","Aucun label ni certification","prob"),66,48]}
+ ]},
+ {id:"web",tag:"Web",cls:"web",tool:"Firecrawl · Monid",docs:[
+  {p:"Google · « intégrateur Workday France »",dt:"Résultats de recherche",lines:[H("Génération Conseil, 1er partenaire Workday Adaptive Planning en France depuis 2012.","marche","Concurrent direct : Génération Conseil"),H("iena.com · Accélérez vos process FP&A avec Workday Adaptive Planning","marche","Autre concurrent : Iena","prob"),62]},
+  {p:"erpresearch.com",dt:"Adapt1Solution — Workday Partner Profile",lines:[H("Workday Services Partner · verified · Courbevoie, France","marche","Partenaire Workday vérifié"),"11-50 employees · Implementer, Consulting",58]},
+  {p:"Offres d'emploi",dt:"2 postes ouverts",lines:[H("Workday HCM Consultant · France, Allemagne · à distance","opps","Recrute sur Workday RH","prob"),H("Workday Financials Consultant · Canada, France","opps","Se diversifie vers Workday Finance","prob"),H("Glassdoor, Welcome to the Jungle : aucun avis","identite","Aucun avis employeur public","prob")]},
+  {p:"DNS publics",dt:"adapt1solution.com",lines:[H("MX : adapt1solution-com.mail.protection.outlook.com","outils","Équipe sous Microsoft 365"),H("SPF : include:spf.ymlp.com","outils","Emailing avec YMLP","prob"),52]},
+  {p:"Google Maps · Wayback Machine",dt:"Présence locale et historique",lines:[H("Google Maps : aucune fiche pour Adapt1Solution","outils","Aucune fiche Google Maps"),H("Archivé depuis juillet 2019 · site actuel sur Framer","outils","Site en ligne depuis 2019, refait sur Framer","prob"),60]}
+ ]}
+];
+const CROSS=[
+ {f:"equipe",v:"34 personnes sur LinkedIn, 10 à 19 au registre",c:"check",s:"LinkedIn × Annuaire des Entreprises"},
+ {f:"identite",v:"Implantations différentes selon les pages du site",c:"check",s:"Site · accueil × équipe"},
+ {f:"marche",v:"Génération Conseil se dit lui aussi « premier en France »",c:"check",s:"Google × site Adapt1"},
+ {f:"ton",v:"Ton expert et concret, phrases courtes",c:"prob",s:"7 pages + 12 publications"},
+ {f:"ton",v:"Sur l'IA : l'humain valide toujours",c:"prob",s:"Site × LinkedIn"}
+];
+const LAB={sure:"Sûr",prob:"Probable",check:"À vérifier"};
+const $=s=>document.querySelector(s);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let speed=1,timers=[],run=0,counts,checks,list,nFacts,nCheck,nSrc;
+
+function at(ms,fn,my){timers.push(setTimeout(()=>{if(my===run)fn()},ms))}
+function tiles(){
+  $("#folders").innerHTML=FOLDERS.map(f=>`<button type="button" class="tile${f.todo?" todo":""}" id="t-${f.id}" data-id="${f.id}"><b>${f.name}</b><span class="n" id="n-${f.id}">${f.todo?"Entretien":"0"}</span></button>`).join("");
+  document.querySelectorAll(".tile").forEach(t=>t.onclick=()=>openDrawer(t.dataset.id));
+}
+function openDrawer(id){
+  const f=FOLDERS.find(x=>x.id===id),items=list[id]||[];
+  $("#drawerSlot").innerHTML=`<section class="drawer swap"><div class="dh"><h2>${f.name}</h2><button class="btn" type="button" id="close">Fermer</button></div>
+   ${items.length?`<ul>${items.map(i=>`<li><span class="conf ${i.c}">${LAB[i.c]}</span><span>${i.v}</span></li>`).join("")}</ul>`:`<p style="margin:0;color:var(--muted)">${f.todo?"Rien de public sur ce sujet. Je vous poserai la question pendant l'entretien.":"Rien pour l'instant."}</p>`}</section>`;
+  $("#close").onclick=()=>$("#drawerSlot").innerHTML="";
+}
+function addFact(h){
+  (list[h.f]=list[h.f]||[]).push(h);counts[h.f]=(counts[h.f]||0)+1;nFacts++;
+  if(h.c==="check"){checks[h.f]=(checks[h.f]||0)+1;nCheck++}
+  const t=$("#t-"+h.f);t.classList.add("on","hit");setTimeout(()=>t.classList.remove("hit"),450);
+  $("#n-"+h.f).innerHTML=counts[h.f]+(checks[h.f]?`<small>${checks[h.f]} à vérifier</small>`:"");
+  $("#c-facts").textContent=nFacts;
+}
+function fly(fromEl,h){
+  const to=$("#t-"+h.f);
+  if(reduce||!fromEl){addFact(h);return}
+  const a=fromEl.getBoundingClientRect(),b=to.getBoundingClientRect();
+  const c=document.createElement("div");c.className="fly"+(h.c==="check"?" check":"");c.textContent=h.v;document.body.appendChild(c);
+  const lim=innerWidth-Math.min(240,innerWidth*.5)-8;
+  const x0=Math.min(a.left+8,lim),y0=a.top,x1=Math.min(b.left+6,lim),y1=b.top+6;
+  const an=c.animate([{transform:`translate(${x0}px,${y0}px) scale(.85)`,opacity:0},{transform:`translate(${x0}px,${y0-6}px) scale(1)`,opacity:1,offset:.18},{transform:`translate(${x1}px,${y1}px) scale(.7)`,opacity:.95}],{duration:900/speed,easing:"cubic-bezier(.55,0,.25,1)"});
+  an.onfinish=()=>{c.remove();addFact(h)};
+}
+function lineHTML(l){
+  if(typeof l==="number")return `<div class="sk" style="width:${l}%"></div>`;
+  if(typeof l==="string")return `<div class="ln">${l}</div>`;
+  return `<div class="ln">${l.t}</div>`;
+}
+function runWin(w,t0,my){
+  const B=()=>$("#wb-"+w.id);let t=t0;const DUR=2400/speed,GAP=450/speed;
+  w.docs.forEach((d,di)=>{
+    at(t,()=>{const body=B();
+      body.innerHTML=`<div class="doc"><div class="dt">${d.dt}</div>${d.lines.map(lineHTML).join("")}</div><div class="scanline"></div>`;
+      $("#wp-"+w.id).textContent=d.p;$("#wn-"+w.id).textContent=(di+1)+"/"+w.docs.length;
+      nSrc++;$("#c-src").textContent=nSrc;
+      const sl=body.querySelector(".scanline");sl.style.setProperty("--dur",DUR+"ms");void sl.offsetWidth;sl.classList.add("go");
+    },my);
+    const n=d.lines.length;
+    d.lines.forEach((l,i)=>{if(typeof l==="object"&&l.h){
+      at(t+DUR*((i+1.4)/(n+1.6)),()=>{const el=B().querySelectorAll(".doc > .ln, .doc > .sk")[i];if(!el)return;el.classList.add("hit");if(l.h.c==="check")el.classList.add("check");fly(el,l.h)},my);
+    }});
+    t+=DUR+GAP;
+  });
+  at(t,()=>{const win=$("#w-"+w.id);win.classList.add("fin");const c=w.docs.length;B().insertAdjacentHTML("beforeend",`<div class="wdone"><b>${c}</b><span>${w.id==="li"?"publications et fiche lues":w.id==="reg"?"registres consultés":w.id==="site"?"pages lues":"sources web lues"}</span></div>`)},my);
+  return t;
+}
+function scan(my){
+  $("#intro").hidden=true;$("#scanView").hidden=false;$("#folderSec").hidden=false;$("#app").classList.add("scanning");
+  $("#stage").innerHTML=`<div class="pick swap"><span class="k">Cabinet de conseil B2B, en France</span><span class="v">16 sources utiles retenues</span><div class="chips">${KEEP.map((x,i)=>`<span style="animation-delay:${i*50}ms">${x}</span>`).join("")}${SKIP.map((x,i)=>`<span class="off" style="animation-delay:${(KEEP.length+i)*50}ms">${x}</span>`).join("")}</div></div>`;
+  let t=2800/speed;
+  at(t,()=>{
+    $("#stateTxt").textContent="Je lis vos sources…";
+    $("#stage").innerHTML=`<div class="grid">${WINS.map(w=>`<article class="win" id="w-${w.id}"><div class="wh"><span class="tag ${w.cls}">${w.tag}</span><span class="tool">${w.tool}</span><span class="path" id="wp-${w.id}"></span><span class="prog" id="wn-${w.id}"></span></div><div class="wb" id="wb-${w.id}"></div></article>`).join("")}</div>`;
+  },my);
+  let end=0;WINS.forEach((w,i)=>{end=Math.max(end,runWin(w,t+200/speed+i*350/speed,my))});
+  t=end+900/speed;
+  at(t,()=>{
+    $("#stateTxt").textContent="Je recoupe les sources…";
+    $(".grid").classList.add("dim");
+    $("#stage").insertAdjacentHTML("beforeend",`<section class="cross overlay swap"><h2>Je recoupe les 16 sources</h2><ul id="crossList"></ul></section>`);
+  },my);
+  CROSS.forEach((x,i)=>{at(t+600/speed+i*1100/speed,()=>{const li=document.createElement("li");li.innerHTML=`<span class="conf ${x.c}">${LAB[x.c]}</span><span>${x.v}</span>`;$("#crossList").appendChild(li);fly(li,x)},my)});
+  at(t+600/speed+CROSS.length*1100/speed+1200/speed,()=>finish(),my);
+}
+function finish(){
+  $("#scanView").hidden=true;$("#intro").hidden=true;
+  $("#app").classList.remove("scanning");$("#app").classList.add("end-mode");
+  const ev=$("#endView");ev.hidden=false;
+  ev.innerHTML=`<div class="end-wrap"><div class="end swap">
+    <h1>Voilà ce que j'ai compris d'Adapt1.</h1>
+    <div class="kpis"><div class="kpi"><b>16</b><span>sources lues</span></div><div class="kpi"><b>${nFacts}</b><span>informations rangées</span></div><div class="kpi warn"><b>${nCheck}</b><span>à vérifier avec vous</span></div><div class="kpi"><b>8</b><span>questions, 5 minutes</span></div></div>
+    <p>Il me manque ce qu'aucune source publique ne dit : vos tarifs, vos clients actuels, qui fait quoi.</p>
+    <button class="btn primary" id="talk" type="button">🎙 Commencer l'entretien</button>
+    <span class="toast" id="toast" role="status"></span></div></div>`;
+  $("#folderSec").classList.add("end-wrap");
+  $("#talk").onclick=()=>{$("#toast").textContent="Écran suivant : l'entretien vocal (à maquetter)."};
+}
+function start(){
+  run++;const my=run;timers.forEach(clearTimeout);timers=[];
+  counts={};checks={};list={};nFacts=0;nCheck=0;nSrc=0;
+  document.querySelectorAll(".fly").forEach(x=>x.remove());
+  $("#app").classList.remove("end-mode","scanning");$("#folderSec").classList.remove("end-wrap");
+  $("#intro").hidden=false;$("#scanView").hidden=true;$("#endView").hidden=true;$("#folderSec").hidden=true;$("#drawerSlot").innerHTML="";
+  $("#typed").textContent="";$("#c-src").textContent="0";$("#c-facts").textContent="0";$("#stateTxt").textContent="Je choisis mes sources…";
+  tiles();
+  if(reduce){WINS.forEach(w=>w.docs.forEach(d=>d.lines.forEach(l=>{if(typeof l==="object"&&l.h)addFact(l.h)})));CROSS.forEach(addFact);$("#folderSec").hidden=false;finish();return}
+  const u="https://www.adapt1solution.com";let t=600/speed;
+  for(let i=1;i<=u.length;i++){const s=u.slice(0,i);at(t+=45/speed,()=>$("#typed").textContent=s,my)}
+  at(t+=500/speed,()=>$("#go").classList.add("press"),my);
+  at(t+=250/speed,()=>{$("#go").classList.remove("press");scan(my)},my);
+}
+$("#go").onclick=()=>{};
+$("#replay").onclick=start;
+$("#speed").onclick=()=>{speed=speed===1?2:speed===2?4:1;$("#speed").textContent="Vitesse ×"+speed;start()};
+start();
+</script>
+
+</body>
+</html>
