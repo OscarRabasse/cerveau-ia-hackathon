@@ -25,5 +25,6 @@ L'exemple utilise le cabinet Adapt1 (adapt1solution.com). Les textes affichés v
 ## Fichiers
 
 - [Catalogue des 29 agents](AGENTS-CATALOGUE.md) — missions, données d’entrée et livrables, classés par priorité.
+- [Mascottes des agents 01 à 20](assets/mascottes/) — PNG sur fond transparent, ajoutés le 2026-11-28.
 - `index.html` : l'animation, en un seul fichier, sans dépendance à installer.
 - `donnees/` : les données publiques collectées (réponses brutes LinkedIn, Google Maps, Annuaire des Entreprises, et un récapitulatif des autres sources).
